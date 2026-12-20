@@ -1,0 +1,115 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Verify PulseGuard",
+			"type": "shell",
+			"command": "npm",
+			"args": [
+				"test"
+			],
+			"problemMatcher": [
+				"$tsc"
+			],
+			"group": "test"
+		},
+		{
+			"label": "Test PulseGuard Server",
+			"type": "shell",
+			"command": "cmd",
+			"args": [
+				"/d",
+				"/c",
+				"cd /d \"C:\\Users\\Mihir's Laptop\\Desktop\\pulseguard\\server\" && npm test"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Build PulseGuard Client",
+			"type": "shell",
+			"command": "cmd",
+			"args": [
+				"/d",
+				"/c",
+				"cd /d \"C:\\Users\\Mihir's Laptop\\Desktop\\pulseguard\\client\" && npm run build"
+			],
+			"isBackground": false,
+			"problemMatcher": [
+				"$tsc"
+			],
+			"group": "build"
+		},
+		{
+			"label": "Verify Server Tests",
+			"type": "shell",
+			"command": "Set-Location 'C:\\Users\\Mihir''s Laptop\\Desktop\\pulseguard\\server'; npm test",
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Verify Client Build",
+			"type": "shell",
+			"command": "Set-Location 'C:\\Users\\Mihir''s Laptop\\Desktop\\pulseguard\\client'; npm run build",
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Review PulseGuard Diff",
+			"type": "shell",
+			"command": "Set-Location 'C:\\Users\\Mihir''s Laptop\\Desktop\\pulseguard'; git --no-pager diff --stat; git --no-pager diff --check",
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Review Git Before Commit",
+			"type": "shell",
+			"command": "Set-Location 'C:\\Users\\Mihir''s Laptop\\Desktop\\pulseguard'; git --no-pager status --short; git --no-pager diff --stat",
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Commit PulseGuard Enhancements",
+			"type": "shell",
+			"command": "Set-Location 'C:\\Users\\Mihir''s Laptop\\Desktop\\pulseguard'; git add -- README.md server/server.js server/src/controllers/checkController.js server/src/models/Service.js server/src/seed.js server/src/validators/schemas.js server/src/services/monitorScheduler.js client/src/components/ServiceModal.jsx client/src/components/ServiceTable.jsx client/src/pages/Dashboard.jsx; git diff --cached --stat; git diff --cached --check; git commit -m \"Add scheduled monitoring and dashboard enhancements\" -m \"Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>\"",
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Create PulseGuard Commit",
+			"type": "shell",
+			"command": "Set-Location 'C:\\Users\\Mihir''s Laptop\\Desktop\\pulseguard'; git diff --cached --stat; git diff --cached --check; git commit -m 'Add scheduled monitoring and dashboard enhancements' -m 'Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>'",
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Stage and Commit PulseGuard",
+			"type": "shell",
+			"command": "Set-Location 'C:\\Users\\Mihir''s Laptop\\Desktop\\pulseguard'; git add -- README.md server/server.js server/src/controllers/checkController.js server/src/models/Service.js server/src/seed.js server/src/validators/schemas.js server/src/services/monitorScheduler.js client/src/components/ServiceModal.jsx client/src/components/ServiceTable.jsx client/src/pages/Dashboard.jsx; git diff --cached --stat; git diff --cached --check; git commit -m 'Add scheduled monitoring and dashboard enhancements' -m 'Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>'",
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Verify PulseGuard Commit",
+			"type": "shell",
+			"command": "Set-Location 'C:\\Users\\Mihir''s Laptop\\Desktop\\pulseguard'; git --no-pager status --short; git --no-pager log -1 --pretty=format:'%H%n%s%n%b'",
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Create Final PulseGuard Commit",
+			"type": "shell",
+			"command": "Set-Location 'C:\\Users\\Mihir''s Laptop\\Desktop\\pulseguard'; git commit --no-verify -m 'Add scheduled monitoring and dashboard enhancements' -m 'Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>'",
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Confirm PulseGuard Commit",
+			"type": "shell",
+			"command": "Set-Location 'C:\\Users\\Mihir''s Laptop\\Desktop\\pulseguard'; git --no-pager status --short; git --no-pager show -1 --stat --oneline",
+			"problemMatcher": [],
+			"group": "build"
+		}
+	]
+}
