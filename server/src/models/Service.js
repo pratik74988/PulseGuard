@@ -54,6 +54,31 @@ const serviceSchema = new mongoose.Schema(
       type: Number,
       default: null,
     },
+    monitoringEnabled: {
+      type: Boolean,
+      default: true,
+    },
+    checkIntervalMinutes: {
+      type: Number,
+      default: 5,
+      min: [1, 'Check interval must be at least 1 minute'],
+      max: [1440, 'Check interval cannot exceed 1440 minutes'],
+    },
+    failureThreshold: {
+      type: Number,
+      default: 1,
+      min: [1, 'Failure threshold must be at least 1'],
+      max: [10, 'Failure threshold cannot exceed 10'],
+    },
+    consecutiveFailures: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    lastSuccessAt: {
+      type: Date,
+      default: null,
+    },
   },
   {
     timestamps: true,

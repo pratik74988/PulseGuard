@@ -42,7 +42,7 @@ When `POST /api/services/:id/ping` executes:
 
 1. `pingService.js` performs an HTTP GET request with a **5-second timeout** (`PING_TIMEOUT_MS`), measuring elapsed milliseconds via `performance.now()` and catching network/timeout errors (`ECONNABORTED`, `ENOTFOUND`, `ECONNREFUSED`, status mismatches) without crashing the server.
 2. A `HealthCheck` document is persisted and the parent `Service` is updated (`currentStatus`, `lastCheckedAt`, `lastLatencyMs`).
-3. **Failure with no open incident** (`status !== 'Resolved'`): automatically opens a new `Incident` (`status: 'Investigating'`, `severity: 'SEV-1'` for Production or `'SEV-2'` otherwise) with an initial automated timeline entry.
+3. **Failure threshold reached with no open incident**: automatically opens a new `Incident` (`status: 'Investigating'`, `severity: 'SEV-1'` for Production or `'SEV-2'` otherwise) with an initial automated timeline entry.
 4. **Success with an open incident**: automatically appends a recovery entry, marks `status: 'Resolved'`, and sets `resolvedAt`.
 
 ---
@@ -90,6 +90,7 @@ npm run dev     # Starts Vite dev server on http://localhost:5173
 | `MONGO_URI` | `mongodb://127.0.0.1:27017/pulseguard` | MongoDB connection string |
 | `CLIENT_URL` | `http://localhost:5173` | Allowed CORS origin for the frontend |
 | `PING_TIMEOUT_MS` | `5000` | Timeout in milliseconds for outbound HTTP pings |
+| `MONITOR_SCAN_INTERVAL_MS` | `30000` | How often the background scheduler scans services for checks that are due |
 
 ### Client (`client/.env`)
 
@@ -162,6 +163,5 @@ Covered cases:
 
 ## Known Limitations
 
-- **Manual-only pings:** Health checks are triggered via the **Ping Now** button or API endpoint; there is no background cron scheduler enabled out of the box.
 - **Single-workspace (no auth):** Designed as a lightweight single-workspace DevOps tool without user accounts, RBAC, or multi-tenancy.
 - **External ping targets in seed data:** `httpstat.us` and `jsonplaceholder.typicode.com` require outbound internet access from the backend host and may occasionally be rate-limited or slow.

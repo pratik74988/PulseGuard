@@ -1,8 +1,8 @@
 import 'dotenv/config';
-import { connectDB, disconnectDB } from './src/config/db.js';
-import { Service } from './src/models/Service.js';
-import { HealthCheck } from './src/models/HealthCheck.js';
-import { Incident } from './src/models/Incident.js';
+import { connectDB, disconnectDB } from './config/db.js';
+import { Service } from './models/Service.js';
+import { HealthCheck } from './models/HealthCheck.js';
+import { Incident } from './models/Incident.js';
 
 const now = Date.now();
 const minutesAgo = (m) => new Date(now - m * 60 * 1000);
@@ -94,6 +94,11 @@ async function seed() {
         currentStatus: def.currentStatus,
         lastCheckedAt: latestCheck.checkedAt,
         lastLatencyMs: latestCheck.responseTimeMs,
+        monitoringEnabled: true,
+        checkIntervalMinutes: 5,
+        failureThreshold: 1,
+        consecutiveFailures: def.currentStatus === 'DOWN' ? 3 : 0,
+        lastSuccessAt: def.currentStatus === 'UP' ? latestCheck.checkedAt : null,
       });
 
       await HealthCheck.insertMany(

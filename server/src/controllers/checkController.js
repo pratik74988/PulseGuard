@@ -15,7 +15,10 @@ export async function reconcileIncident(service, check, IncidentModel = Incident
     status: { $ne: 'Resolved' },
   }).sort({ createdAt: -1 });
 
-  if (!check.isSuccess && !openIncident) {
+  const failureThreshold = service.failureThreshold ?? 1;
+  const consecutiveFailures = service.consecutiveFailures ?? (check.isSuccess ? 0 : 1);
+
+  if (!check.isSuccess && !openIncident && consecutiveFailures >= failureThreshold) {
     const severity = service.environment === 'Production' ? 'SEV-1' : 'SEV-2';
     const detail = check.errorMessage || `Health check failed with status ${check.statusCode ?? 'N/A'}`;
     const created = await IncidentModel.create({
@@ -50,6 +53,34 @@ export async function reconcileIncident(service, check, IncidentModel = Incident
   return { incident: openIncident || null, incidentAction: null };
 }
 
+export async function performHealthCheck(service) {
+  const result = await executePing(service.url, service.expectedStatus);
+  const checkedAt = new Date();
+
+  const check = await HealthCheck.create({
+    service: service._id,
+    statusCode: result.statusCode,
+    responseTimeMs: result.responseTimeMs,
+    isSuccess: result.isSuccess,
+    errorMessage: result.errorMessage,
+    checkedAt,
+  });
+
+  service.currentStatus = result.isSuccess ? 'UP' : 'DOWN';
+  service.lastCheckedAt = checkedAt;
+  service.lastLatencyMs = result.responseTimeMs;
+  if (result.isSuccess) {
+    service.consecutiveFailures = 0;
+    service.lastSuccessAt = checkedAt;
+  } else {
+    service.consecutiveFailures = (service.consecutiveFailures || 0) + 1;
+  }
+  await service.save();
+
+  const reconciliation = await reconcileIncident(service, check);
+  return { service, check, ...reconciliation };
+}
+
 /**
  * POST /api/services/:id/ping
  * Executes an HTTP GET health check (5s timeout), logs result, updates service status,
@@ -62,30 +93,13 @@ export async function pingService(req, res, next) {
       throw new AppError('Service not found', 404);
     }
 
-    const result = await executePing(service.url, service.expectedStatus);
-    const checkedAt = new Date();
-
-    const check = await HealthCheck.create({
-      service: service._id,
-      statusCode: result.statusCode,
-      responseTimeMs: result.responseTimeMs,
-      isSuccess: result.isSuccess,
-      errorMessage: result.errorMessage,
-      checkedAt,
-    });
-
-    service.currentStatus = result.isSuccess ? 'UP' : 'DOWN';
-    service.lastCheckedAt = checkedAt;
-    service.lastLatencyMs = result.responseTimeMs;
-    await service.save();
-
-    const { incident, incidentAction } = await reconcileIncident(service, check);
+    const { check, incident, incidentAction } = await performHealthCheck(service);
 
     res.status(200).json({
       success: true,
-      message: result.isSuccess
-        ? `Ping succeeded (${result.statusCode} in ${result.responseTimeMs}ms)`
-        : `Ping failed: ${result.errorMessage}`,
+      message: check.isSuccess
+        ? `Ping succeeded (${check.statusCode} in ${check.responseTimeMs}ms)`
+        : `Ping failed: ${check.errorMessage}`,
       data: {
         service,
         check,

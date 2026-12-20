@@ -34,6 +34,19 @@ export const createServiceSchema = z.object({
     .min(100, 'Expected status must be between 100 and 599')
     .max(599, 'Expected status must be between 100 and 599')
     .default(200),
+  monitoringEnabled: z.boolean().default(true),
+  checkIntervalMinutes: z.coerce
+    .number({ invalid_type_error: 'Check interval must be a number' })
+    .int('Check interval must be an integer')
+    .min(1, 'Check interval must be at least 1 minute')
+    .max(1440, 'Check interval cannot exceed 1440 minutes')
+    .default(5),
+  failureThreshold: z.coerce
+    .number({ invalid_type_error: 'Failure threshold must be a number' })
+    .int('Failure threshold must be an integer')
+    .min(1, 'Failure threshold must be at least 1')
+    .max(10, 'Failure threshold cannot exceed 10')
+    .default(1),
 });
 
 export const updateServiceSchema = createServiceSchema.partial().refine(

@@ -142,6 +142,11 @@ export default function ServiceTable({
                     >
                       {service.environment}
                     </span>
+                    <div className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+                      {service.monitoringEnabled === false
+                        ? 'Monitoring paused'
+                        : `Every ${service.checkIntervalMinutes || 5}m`}
+                    </div>
                   </td>
 
                   <td className="whitespace-nowrap px-4 py-3.5 text-right font-mono text-xs font-medium text-slate-700 dark:text-slate-200">

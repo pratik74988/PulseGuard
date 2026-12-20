@@ -4,7 +4,9 @@ import {
   AlertTriangle,
   ArrowUpCircle,
   Gauge,
+  Download,
   Plus,
+  Radio,
   RefreshCw,
   Search,
   Server,
@@ -27,6 +29,7 @@ export default function Dashboard({ onNotify, onSummaryChange }) {
   const [searchQuery, setSearchQuery] = useState('');
 
   const [pingingIds, setPingingIds] = useState(() => new Set());
+  const [pingingAll, setPingingAll] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingService, setEditingService] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -64,6 +67,11 @@ export default function Dashboard({ onNotify, onSummaryChange }) {
 
   useEffect(() => {
     fetchData();
+  }, [fetchData]);
+
+  useEffect(() => {
+    const timer = setInterval(() => fetchData({ silent: true }), 30000);
+    return () => clearInterval(timer);
   }, [fetchData]);
 
   const handleOpenAdd = () => {
@@ -141,6 +149,52 @@ export default function Dashboard({ onNotify, onSummaryChange }) {
     }
   };
 
+  const handlePingAll = async () => {
+    if (!services.length) return;
+    setPingingAll(true);
+    setPingingIds(new Set(services.map((service) => service._id)));
+    try {
+      const results = await Promise.allSettled(
+        services.map((service) => axiosClient.post(`/services/${service._id}/ping`))
+      );
+      const failed = results.filter((result) => result.status === 'rejected').length;
+      onNotify(
+        failed ? 'error' : 'success',
+        failed
+          ? `Pinged ${services.length - failed} services; ${failed} requests failed.`
+          : `Successfully pinged ${services.length} services.`
+      );
+      await fetchData({ silent: true });
+    } finally {
+      setPingingAll(false);
+      setPingingIds(new Set());
+    }
+  };
+
+  const handleExport = () => {
+    const rows = [
+      ['Service', 'URL', 'Environment', 'Status', 'Uptime %', 'Latency ms', 'Last Checked'],
+      ...filteredServices.map((service) => [
+        service.name,
+        service.url,
+        service.environment,
+        service.currentStatus,
+        service.uptimePercentage ?? '',
+        service.lastLatencyMs ?? '',
+        service.lastCheckedAt ? new Date(service.lastCheckedAt).toISOString() : '',
+      ]),
+    ];
+    const csv = rows
+      .map((row) => row.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(','))
+      .join('\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `pulseguard-services-${new Date().toISOString().slice(0, 10)}.csv`;
+    anchor.click();
+    URL.revokeObjectURL(url);
+  };
+
   const filteredServices = services.filter((s) => {
     if (!searchQuery.trim()) return true;
     const q = searchQuery.trim().toLowerCase();
@@ -160,7 +214,25 @@ export default function Dashboard({ onNotify, onSummaryChange }) {
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button
+            type="button"
+            onClick={handlePingAll}
+            disabled={pingingAll || !services.length}
+            className="inline-flex items-center gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-sm font-medium text-emerald-700 transition-colors hover:bg-emerald-500/20 disabled:opacity-60 dark:text-emerald-300"
+          >
+            <Radio className={`h-4 w-4 ${pingingAll ? 'animate-pulse' : ''}`} />
+            <span>{pingingAll ? 'Pinging...' : 'Ping All'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleExport}
+            disabled={!filteredServices.length}
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+          >
+            <Download className="h-4 w-4" />
+            <span>Export CSV</span>
+          </button>
           <button
             type="button"
             onClick={() => fetchData({ silent: true })}

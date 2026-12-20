@@ -6,6 +6,9 @@ const INITIAL_FORM = {
   url: '',
   environment: 'Production',
   expectedStatus: 200,
+  monitoringEnabled: true,
+  checkIntervalMinutes: 5,
+  failureThreshold: 1,
 };
 
 function validateForm(values) {
@@ -33,6 +36,14 @@ function validateForm(values) {
   if (!Number.isInteger(code) || code < 100 || code > 599) {
     errs.expectedStatus = 'Expected status must be an integer between 100 and 599.';
   }
+  const interval = Number(values.checkIntervalMinutes);
+  if (!Number.isInteger(interval) || interval < 1 || interval > 1440) {
+    errs.checkIntervalMinutes = 'Check interval must be between 1 and 1440 minutes.';
+  }
+  const threshold = Number(values.failureThreshold);
+  if (!Number.isInteger(threshold) || threshold < 1 || threshold > 10) {
+    errs.failureThreshold = 'Failure threshold must be between 1 and 10.';
+  }
 
   return errs;
 }
@@ -51,6 +62,9 @@ export default function ServiceModal({ isOpen, onClose, onSave, initialService =
           url: initialService.url || '',
           environment: initialService.environment || 'Production',
           expectedStatus: initialService.expectedStatus ?? 200,
+          monitoringEnabled: initialService.monitoringEnabled !== false,
+          checkIntervalMinutes: initialService.checkIntervalMinutes ?? 5,
+          failureThreshold: initialService.failureThreshold ?? 1,
         });
       } else {
         setForm(INITIAL_FORM);
@@ -85,6 +99,9 @@ export default function ServiceModal({ isOpen, onClose, onSave, initialService =
       url: form.url.trim(),
       environment: form.environment,
       expectedStatus: Number(form.expectedStatus),
+      monitoringEnabled: form.monitoringEnabled,
+      checkIntervalMinutes: Number(form.checkIntervalMinutes),
+      failureThreshold: Number(form.failureThreshold),
     };
 
     try {
@@ -184,6 +201,66 @@ export default function ServiceModal({ isOpen, onClose, onSave, initialService =
               )}
             </div>
           </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                Check Interval
+              </label>
+              <div className="relative">
+                <input
+                  type="number"
+                  min="1"
+                  max="1440"
+                  value={form.checkIntervalMinutes}
+                  onChange={handleChange('checkIntervalMinutes')}
+                  className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 pr-16 font-mono text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+                />
+                <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400">
+                  minutes
+                </span>
+              </div>
+              {errors.checkIntervalMinutes && (
+                <p className="mt-1 text-xs text-rose-500">{errors.checkIntervalMinutes}</p>
+              )}
+            </div>
+
+            <div>
+              <label className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">
+                Failures Before Incident
+              </label>
+              <input
+                type="number"
+                min="1"
+                max="10"
+                value={form.failureThreshold}
+                onChange={handleChange('failureThreshold')}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 font-mono text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-slate-700 dark:bg-slate-950 dark:text-white"
+              />
+              {errors.failureThreshold && (
+                <p className="mt-1 text-xs text-rose-500">{errors.failureThreshold}</p>
+              )}
+            </div>
+          </div>
+
+          <label className="flex items-center gap-3 rounded-lg border border-slate-200 px-3.5 py-3 dark:border-slate-800">
+            <input
+              type="checkbox"
+              checked={form.monitoringEnabled}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, monitoringEnabled: e.target.checked }))
+              }
+              className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+            />
+            <span>
+              <span className="block text-sm font-medium text-slate-800 dark:text-slate-200">
+                Enable scheduled monitoring
+              </span>
+              <span className="block text-xs text-slate-500 dark:text-slate-400">
+                Automatically check this endpoint in the background.
+              </span>
+            </span>
+          </label>
 
           <div className="flex items-center justify-end gap-2.5 pt-3">
             <button
