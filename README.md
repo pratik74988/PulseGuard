@@ -199,8 +199,6 @@ npm test
 ---
 
 ## Screenshots & Demo
-
-> Replace the placeholder paths below with your captured screenshots (e.g., inside a `docs/screenshots/` folder).
 ![1](docs/1.png)
 ![2](docs/2.png)
 ---
